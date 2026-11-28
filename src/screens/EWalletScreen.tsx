@@ -3,7 +3,6 @@ import { Smartphone, Trash2 } from 'lucide-react';
 import { cardClass, inputClass, primaryButtonClass } from '@/components/ui/styles';
 import { useAuth } from '@/context/AuthContext';
 import { useFinance } from '@/context/FinanceContext';
-import { getSupabase } from '@/lib/db/client';
 import { topUpEWallet } from '@/lib/finance/ewalletService';
 import { deleteEWalletLog, listEWalletLog } from '@/lib/repositories/ewalletRepository';
 import { formatRupiah, formatTanggal, parseRupiahInput } from '@/lib/utils/format';
@@ -22,8 +21,6 @@ export function EWalletScreen() {
   const [teks, setTeks] = useState('');
   const [pesan, setPesan] = useState<Pesan>(null);
   const [busy, setBusy] = useState(false);
-  const [sandboxPesan, setSandboxPesan] = useState<Pesan>(null);
-  const [sandboxBusy, setSandboxBusy] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -75,44 +72,6 @@ export function EWalletScreen() {
     }
   }
 
-  async function tesBrankasSandbox(): Promise<void> {
-    setSandboxBusy(true);
-    setSandboxPesan(null);
-    try {
-      const { data, error } = await getSupabase().functions.invoke<{ statementId: string; status: string }>(
-        'brankas-sandbox',
-        { body: { acknowledgedSandbox: true } },
-      );
-      if (error) {
-        const context = 'context' in error ? error.context : null;
-        if (context instanceof Response) {
-          const details: unknown = await context.clone().json().catch(() => null);
-          if (
-            typeof details === 'object' &&
-            details !== null &&
-            'error' in details &&
-            typeof details.error === 'string'
-          ) {
-            throw new Error(details.error);
-          }
-        }
-        throw new Error(error.message);
-      }
-      if (!data) throw new Error('Brankas sandbox tidak mengembalikan hasil.');
-      setSandboxPesan({
-        tone: 'ok',
-        text: `Permintaan sandbox diterima. Status: ${data.status}. ID: ${data.statementId}`,
-      });
-    } catch (err) {
-      setSandboxPesan({
-        tone: 'error',
-        text: err instanceof Error ? err.message : 'Tes Brankas sandbox gagal.',
-      });
-    } finally {
-      setSandboxBusy(false);
-    }
-  }
-
   return (
     <div className="mx-auto max-w-md space-y-5 px-4 pb-32 pt-8">
       <header className="flex items-center gap-3">
@@ -140,24 +99,6 @@ export function EWalletScreen() {
           <button type="submit" disabled={busy} className={primaryButtonClass}>Catat top-up</button>
         </form>
       </div>
-
-      <section className={`${cardClass} space-y-3`}>
-        <div>
-          <h2 className="font-semibold">Uji Brankas sandbox</h2>
-          <p className="mt-1 text-xs text-ink-muted">
-            Mengirim permintaan statement ke akun dummy Brankas. Ini bukan koneksi ke GoPay, DANA, OVO, ShopeePay, atau rekening asli.
-            Jangan masukkan PIN, kata sandi, atau OTP.
-          </p>
-        </div>
-        {sandboxPesan && (
-          <p className={`text-sm ${sandboxPesan.tone === 'ok' ? 'text-mint-700' : 'text-rose-600'}`}>
-            {sandboxPesan.text}
-          </p>
-        )}
-        <button type="button" disabled={sandboxBusy} onClick={() => void tesBrankasSandbox()} className={primaryButtonClass}>
-          {sandboxBusy ? 'Menghubungkan...' : 'Uji akun dummy'}
-        </button>
-      </section>
 
       <section className="space-y-3">
         <h2 className="font-semibold">Riwayat e-wallet</h2>

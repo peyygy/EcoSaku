@@ -14,21 +14,9 @@ Setelah migration awal, jalankan `supabase/migrations/20261128151400_add_provide
 
 Pemetaan dari rancangan Spend Money: `profiles` tetap digunakan; rekening dipetakan ke `balance_places`; kategori tetap memakai `custom_categories` dan `transactions.kategori`; transaksi tetap memakai tabel `transactions` dan pencatatan e-wallet memakai `ewallet_transaksi`; riwayat saldo memakai `balance_place_snapshots`.
 
-Migration ini tidak menyimpan token akses, memanggil API bank, atau menjalankan sinkronisasi rekening asli. Operasi tulis untuk koneksi provider dan log sinkronisasi dibatasi ke `service_role`; jangan pernah memakai kunci tersebut di aplikasi browser. Fungsi sandbox pada bagian berikut hanya menguji permintaan dengan akun dummy, bukan melakukan sinkronisasi data rekening pengguna.
+Migration ini tidak menyimpan token akses, memanggil API bank, atau menjalankan sinkronisasi rekening asli. Operasi tulis untuk koneksi provider dan log sinkronisasi dibatasi ke `service_role`; jangan pernah memakai kunci tersebut di aplikasi browser.
 
-## 3. Tes Brankas Statement sandbox
-
-EcoSaku menggunakan Vite, React, dan Supabase. Fungsi `supabase/functions/brankas-sandbox` menjalankan tes server-side ke endpoint Statement sandbox Brankas menggunakan bank dummy `DUMMY_BANK_PERSONAL`; fungsi ini tidak menerima kredensial bank dari browser dan tidak menghubungkan rekening atau e-wallet asli.
-
-Untuk mengaktifkannya:
-
-1. Buat API key sandbox di dashboard Brankas dengan izin produk **Statement**.
-2. Tambahkan key tersebut di Supabase **Edge Functions > Secrets** dengan nama `BRANKAS_API_KEY`. Jangan masukkan key ke `.env.local`, kode frontend, atau GitHub.
-3. Pastikan fungsi `brankas-sandbox` sudah ter-deploy melalui integrasi GitHub. Tombol **Uji akun dummy** di layar E-Wallet hanya mengirim permintaan statement ke akun contoh sandbox.
-
-Dokumentasi Brankas yang tersedia menunjukkan akun dummy sandbox; dukungan rekening pribadi GoPay, OVO, DANA, ShopeePay, SeaBank, Jago, dan BSI perlu dikonfirmasi ke Brankas. Jangan meminta atau mengirim PIN, kata sandi, maupun OTP rekening. Tes sandbox belum berarti akun nyata dapat disambungkan.
-
-## 4. Hubungkan aplikasi
+## 3. Hubungkan aplikasi
 
 1. Salin `.env.example` menjadi `.env.local`.
 2. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` dari pengaturan API proyek Supabase.
