@@ -1,0 +1,15 @@
+import { useState, type FormEvent } from 'react';
+import { Modal } from '@/components/ui/Modal';
+import { inputClass, primaryButtonClass } from '@/components/ui/styles';
+import { useAuth } from '@/context/AuthContext';
+import { useFinance } from '@/context/FinanceContext';
+import { createTabunganGoal } from '@/lib/finance/savingsService';
+import { parseRupiahInput } from '@/lib/utils/format';
+import type { JenisTabungan } from '@/types';
+
+export function GoalFormModal({ onClose }: { onClose: () => void }) {
+  const { user } = useAuth(); const { reload } = useFinance();
+  const [nama, setNama] = useState(''); const [jenis, setJenis] = useState<JenisTabungan>('harian'); const [target, setTarget] = useState(''); const [nominalHarian, setNominalHarian] = useState(''); const [jatuhTempo, setJatuhTempo] = useState(''); const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false);
+  async function handleSubmit(event: FormEvent) { event.preventDefault(); if (!user) return; setError(null); setBusy(true); try { await createTabunganGoal(user.id, { nama, jenis, target: parseRupiahInput(target), nominalHarian: jenis === 'harian' ? parseRupiahInput(nominalHarian) : 0, jatuhTempo: jenis === 'cicilan' ? jatuhTempo || null : null }); await reload(); onClose(); } catch (err) { setError(err instanceof Error ? err.message : 'Gagal menyimpan tabungan.'); } finally { setBusy(false); } }
+  return <Modal title="Tambah tabungan" onClose={onClose}><form onSubmit={handleSubmit} className="space-y-4"><div className="grid grid-cols-3 gap-1 rounded-full bg-canvas p-1">{(['harian', 'cicilan', 'fleksibel'] as const).map((item) => <button key={item} type="button" onClick={() => setJenis(item)} className={`rounded-full py-2 text-xs font-semibold transition ${jenis === item ? 'bg-ink text-white shadow-soft' : 'text-ink-muted'}`}>{item === 'harian' ? 'Harian' : item === 'cicilan' ? 'Cicilan' : 'Fleksibel'}</button>)}</div><input className={inputClass} placeholder={jenis === 'fleksibel' ? 'Contoh: Self-reward' : jenis === 'harian' ? 'Contoh: Dana liburan' : 'Contoh: UKT semester 3'} maxLength={60} value={nama} onChange={(e) => setNama(e.target.value)} />{jenis !== 'fleksibel' && <input className={inputClass} inputMode="numeric" placeholder="Total target (Rp)" value={target} onChange={(e) => setTarget(e.target.value)} />}{jenis === 'harian' ? <input className={inputClass} inputMode="numeric" placeholder="Nominal menabung per hari (Rp)" value={nominalHarian} onChange={(e) => setNominalHarian(e.target.value)} /> : jenis === 'cicilan' ? <label className="block space-y-1.5"><span className="text-xs font-semibold text-ink-muted">Tanggal jatuh tempo</span><input className={inputClass} type="date" value={jatuhTempo} onChange={(e) => setJatuhTempo(e.target.value)} /></label> : <p className="rounded-2xl bg-mint-50 p-3 text-xs text-mint-700">Simpan sebanyak yang kamu mau, lalu tarik sebagian kapan saja.</p>}{error && <p className="text-sm text-rose-600">{error}</p>}<button type="submit" disabled={busy} className={primaryButtonClass}>{busy ? 'Menyimpan...' : 'Simpan tabungan'}</button></form></Modal>;
+}

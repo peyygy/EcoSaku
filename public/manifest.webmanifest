@@ -1,0 +1,26 @@
+{
+  "name": "EcoSaku - Manajemen Keuangan Mahasiswa",
+  "short_name": "EcoSaku",
+  "description": "Catat uang saku, menabung, dan atur cicilan UKT dari ponselmu.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F6F8",
+  "theme_color": "#F5F6F8",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/images/ecosaku_logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/ecosaku_logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "maskable"
+    }
+  ]
+}
