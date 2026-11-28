@@ -1,2 +1,5 @@
 [remotes.main]
 project_id = "yvmllpjgmmuwfjodrtrb"
+
+[functions.brankas-sandbox]
+verify_jwt = true

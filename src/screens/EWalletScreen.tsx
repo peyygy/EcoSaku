@@ -3,6 +3,7 @@ import { Smartphone, Trash2 } from 'lucide-react';
 import { cardClass, inputClass, primaryButtonClass } from '@/components/ui/styles';
 import { useAuth } from '@/context/AuthContext';
 import { useFinance } from '@/context/FinanceContext';
+import { getSupabase } from '@/lib/db/client';
 import { topUpEWallet } from '@/lib/finance/ewalletService';
 import { deleteEWalletLog, listEWalletLog } from '@/lib/repositories/ewalletRepository';
 import { formatRupiah, formatTanggal, parseRupiahInput } from '@/lib/utils/format';
@@ -21,6 +22,8 @@ export function EWalletScreen() {
   const [teks, setTeks] = useState('');
   const [pesan, setPesan] = useState<Pesan>(null);
   const [busy, setBusy] = useState(false);
+  const [sandboxPesan, setSandboxPesan] = useState<Pesan>(null);
+  const [sandboxBusy, setSandboxBusy] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -72,6 +75,44 @@ export function EWalletScreen() {
     }
   }
 
+  async function tesBrankasSandbox(): Promise<void> {
+    setSandboxBusy(true);
+    setSandboxPesan(null);
+    try {
+      const { data, error } = await getSupabase().functions.invoke<{ statementId: string; status: string }>(
+        'brankas-sandbox',
+        { body: { acknowledgedSandbox: true } },
+      );
+      if (error) {
+        const context = 'context' in error ? error.context : null;
+        if (context instanceof Response) {
+          const details: unknown = await context.clone().json().catch(() => null);
+          if (
+            typeof details === 'object' &&
+            details !== null &&
+            'error' in details &&
+            typeof details.error === 'string'
+          ) {
+            throw new Error(details.error);
+          }
+        }
+        throw new Error(error.message);
+      }
+      if (!data) throw new Error('Brankas sandbox tidak mengembalikan hasil.');
+      setSandboxPesan({
+        tone: 'ok',
+        text: `Permintaan sandbox diterima. Status: ${data.status}. ID: ${data.statementId}`,
+      });
+    } catch (err) {
+      setSandboxPesan({
+        tone: 'error',
+        text: err instanceof Error ? err.message : 'Tes Brankas sandbox gagal.',
+      });
+    } finally {
+      setSandboxBusy(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-md space-y-5 px-4 pb-32 pt-8">
       <header className="flex items-center gap-3">
@@ -100,19 +141,37 @@ export function EWalletScreen() {
         </form>
       </div>
 
+      <section className={`${cardClass} space-y-3`}>
+        <div>
+          <h2 className="font-semibold">Uji Brankas sandbox</h2>
+          <p className="mt-1 text-xs text-ink-muted">
+            Mengirim permintaan statement ke akun dummy Brankas. Ini bukan koneksi ke GoPay, DANA, OVO, ShopeePay, atau rekening asli.
+            Jangan masukkan PIN, kata sandi, atau OTP.
+          </p>
+        </div>
+        {sandboxPesan && (
+          <p className={`text-sm ${sandboxPesan.tone === 'ok' ? 'text-mint-700' : 'text-rose-600'}`}>
+            {sandboxPesan.text}
+          </p>
+        )}
+        <button type="button" disabled={sandboxBusy} onClick={() => void tesBrankasSandbox()} className={primaryButtonClass}>
+          {sandboxBusy ? 'Menghubungkan...' : 'Uji akun dummy'}
+        </button>
+      </section>
+
       <section className="space-y-3">
         <h2 className="font-semibold">Riwayat e-wallet</h2>
         {logs.length === 0 && <p className="text-sm text-ink-muted">Belum ada transaksi e-wallet.</p>}
         {logs.map((log) => (
           <div key={log.id} className={`${cardClass} !p-4`}>
             <div className="flex items-center justify-between gap-3">
-              <div><p className="text-sm font-semibold">{log.kategori} · {log.arah === 'masuk' ? 'Masuk' : 'Keluar'}</p><p className="mt-1 text-xs text-ink-muted">Metode: {log.kategori}</p></div>
+              <div><p className="text-sm font-semibold">{log.kategori} ? {log.arah === 'masuk' ? 'Masuk' : 'Keluar'}</p><p className="mt-1 text-xs text-ink-muted">Metode: {log.kategori}</p></div>
               <div className="flex items-center gap-2">
                 <p className={`text-sm font-semibold ${log.arah === 'masuk' ? 'text-mint-700' : 'text-ink'}`}>{log.arah === 'masuk' ? '+' : '-'}{formatRupiah(log.jumlah)}</p>
                 <button type="button" onClick={() => void hapusLog(log)} className="rounded-full p-2 text-ink-muted hover:bg-rose-50 hover:text-rose-600" aria-label="Hapus riwayat e-wallet"><Trash2 className="h-4 w-4" /></button>
               </div>
             </div>
-            <p className="mt-1 text-xs text-ink-muted">{log.pihak} · Ref {log.referensi} · {formatTanggal(log.tanggal)}</p>
+            <p className="mt-1 text-xs text-ink-muted">{log.pihak} ? Ref {log.referensi} ? {formatTanggal(log.tanggal)}</p>
           </div>
         ))}
       </section>
