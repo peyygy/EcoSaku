@@ -17,8 +17,20 @@ export interface Database {
         Generated<{ id: string; nama: string; email: string; anggaran_mingguan: number; created_at: string }, 'created_at'>
       >;
       balance_places: Table<
-        { id: number; user_id: string; nama: string; saldo: number; created_at: string },
-        Generated<{ id: number; user_id: string; nama: string; saldo: number; created_at: string }, 'id' | 'created_at'>
+        { id: number; user_id: string; nama: string; saldo: number; created_at: string; provider_connection_id: number | null },
+        Generated<{ id: number; user_id: string; nama: string; saldo: number; created_at: string; provider_connection_id: number | null }, 'id' | 'created_at' | 'provider_connection_id'>
+      >;
+      provider_connections: Table<
+        { id: number; user_id: string; provider_name: string; provider_type: string; connection_status: string; last_authorized_at: string | null; created_at: string; updated_at: string },
+        Generated<{ id: number; user_id: string; provider_name: string; provider_type: string; connection_status: string; last_authorized_at: string | null; created_at: string; updated_at: string }, 'id' | 'connection_status' | 'last_authorized_at' | 'created_at' | 'updated_at'>
+      >;
+      balance_place_snapshots: Table<
+        { id: number; balance_place_id: number | null; user_id: string; saldo: number; recorded_at: string },
+        Generated<{ id: number; balance_place_id: number | null; user_id: string; saldo: number; recorded_at: string }, 'id' | 'balance_place_id' | 'recorded_at'>
+      >;
+      provider_sync_logs: Table<
+        { id: number; user_id: string; provider_connection_id: number | null; balance_place_id: number | null; sync_type: string; sync_status: string; records_received: number; records_inserted: number; error_code: string | null; started_at: string; finished_at: string | null },
+        Generated<{ id: number; user_id: string; provider_connection_id: number | null; balance_place_id: number | null; sync_type: string; sync_status: string; records_received: number; records_inserted: number; error_code: string | null; started_at: string; finished_at: string | null }, 'id' | 'provider_connection_id' | 'balance_place_id' | 'sync_status' | 'records_received' | 'records_inserted' | 'error_code' | 'started_at' | 'finished_at'>
       >;
       transactions: Table<
         { id: number; user_id: string; tipe: string; kategori: string; jumlah: number; kelas_dana: string; keterangan: string; sumber: string; tanggal: string; balance_place_id: number | null; to_balance_place_id: number | null },

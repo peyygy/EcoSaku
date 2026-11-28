@@ -6,7 +6,15 @@
 2. Buka **SQL Editor**, lalu jalankan seluruh isi `supabase/migrations/20261128000000_initial_schema.sql`.
 3. Migration membuat tabel aplikasi, kebijakan Row Level Security, profil dan dompet awal saat pengguna mendaftar, serta fungsi database untuk operasi transaksi.
 
-## 2. Hubungkan aplikasi
+## 2. Dukungan sinkronisasi provider (opsional)
+
+Setelah migration awal, jalankan `supabase/migrations/20261128151400_add_provider_sync_support.sql` untuk menambahkan metadata koneksi bank/e-wallet, riwayat saldo dompet, dan log sinkronisasi yang sesuai dengan tabel EcoSaku (`balance_places` dan `transactions`).
+
+Pemetaan dari rancangan Spend Money: `profiles` tetap digunakan; rekening dipetakan ke `balance_places`; kategori tetap memakai `custom_categories` dan `transactions.kategori`; transaksi tetap memakai tabel `transactions` dan pencatatan e-wallet memakai `ewallet_transaksi`; riwayat saldo memakai `balance_place_snapshots`.
+
+Migration ini tidak menyimpan token akses, memanggil API bank, atau menjalankan sinkronisasi. Operasi tulis untuk koneksi provider dan log sinkronisasi dibatasi ke `service_role`; jangan pernah memakai kunci tersebut di aplikasi browser. Integrasi provider memerlukan backend tepercaya atau Supabase Edge Function dan belum diimplementasikan oleh aplikasi saat ini.
+
+## 3. Hubungkan aplikasi
 
 1. Salin `.env.example` menjadi `.env.local`.
 2. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` dari pengaturan API proyek Supabase.
