@@ -63,13 +63,40 @@ Deno.serve(async (request: Request): Promise<Response> => {
       }),
       signal: controller.signal,
     });
-  } catch {
+  } catch (error) {
+    console.error('Brankas sandbox request failed', {
+      name: error instanceof Error ? error.name : 'UnknownError',
+      message: error instanceof Error ? error.message : 'Unknown request error',
+    });
     return jsonResponse({ error: 'Tidak dapat terhubung ke Brankas sandbox.' }, 502);
   } finally {
     clearTimeout(timeout);
   }
 
   if (!brankasResponse.ok) {
+    let providerError: string | undefined;
+    try {
+      const errorBody: unknown = await brankasResponse.json();
+      if (typeof errorBody === 'object' && errorBody !== null) {
+        const details: string[] = [];
+        for (const [field, value] of Object.entries(errorBody)) {
+          if (['code', 'error', 'message'].includes(field) && typeof value === 'string') {
+            details.push(value);
+          }
+        }
+        providerError = details.join(' | ').slice(0, 400);
+      }
+    } catch (error) {
+      console.error('Could not parse Brankas error response', {
+        name: error instanceof Error ? error.name : 'UnknownError',
+      });
+    }
+
+    console.error('Brankas sandbox rejected statement request', {
+      status: brankasResponse.status,
+      requestId: brankasResponse.headers.get('x-request-id'),
+      providerError,
+    });
     return jsonResponse({
       error: `Brankas sandbox menolak permintaan (HTTP ${brankasResponse.status}). Periksa izin Statement pada API key.`,
     }, 502);
