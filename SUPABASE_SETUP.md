@@ -6,6 +6,8 @@
 2. Buka **SQL Editor**, lalu jalankan seluruh isi `supabase/migrations/20261128000000_initial_schema.sql`.
 3. Migration membuat tabel aplikasi, kebijakan Row Level Security, profil dan dompet awal saat pengguna mendaftar, serta fungsi database untuk operasi transaksi.
 
+Untuk deployment otomatis, project Supabase terhubung ke repo GitHub dengan branch produksi `main`. `supabase/config.toml` memetakan branch tersebut ke project ini. Push commit baru ke `main` agar integrasi menerapkan migration yang belum dijalankan; perubahan yang sudah ada sebelum deployment diaktifkan tidak selalu diterapkan secara otomatis. Setelah deployment, verifikasi tabel dan riwayat migration di dashboard sebelum menjalankan SQL secara manual.
+
 ## 2. Dukungan sinkronisasi provider (opsional)
 
 Setelah migration awal, jalankan `supabase/migrations/20261128151400_add_provider_sync_support.sql` untuk menambahkan metadata koneksi bank/e-wallet, riwayat saldo dompet, dan log sinkronisasi yang sesuai dengan tabel EcoSaku (`balance_places` dan `transactions`).
